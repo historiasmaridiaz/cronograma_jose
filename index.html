@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Habit Tracker | AI Edition</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- LIBRERÍAS DE INTERFAZ -->
+    <!-- Tailwind CSS (Framework CSS de alta calidad) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] },
+                    colors: { dark: '#0f172a', panel: '#1e293b', primary: '#6366f1', success: '#10b981', danger: '#f43f5e', warning: '#f59e0b' }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Grid.js (Tablas Avanzadas) -->
+    <link href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css" rel="stylesheet" />
+    <script src="https://unpkg.com/gridjs/dist/gridjs.umd.js"></script>
+    
+    <!-- ApexCharts (Gráficas Modernas) -->
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    
+    <!-- FullCalendar -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js'></script>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-dark text-slate-200 font-sans h-screen flex overflow-hidden">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="w-64 bg-panel border-r border-slate-700 flex flex-col justify-between shadow-xl z-20 transition-all">
+        <div>
+            <div class="p-6 border-b border-slate-700 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-lg shadow-primary/30">
+                    <i class="fa-solid fa-chart-line text-white"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-wide text-white">Habit<span class="text-primary">Pro</span></h1>
+            </div>
+            <nav class="p-4 space-y-2" id="sidebar-nav">
+                <button onclick="switchTab('tab-calendar', this)" class="nav-item active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
+                    <i class="fa-solid fa-calendar-alt w-5 text-center text-primary"></i> <span class="font-medium">Agenda (Drag)</span>
+                </button>
+                <button onclick="switchTab('tab-dash-day', this)" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
+                    <i class="fa-solid fa-clock w-5 text-center text-emerald-400"></i> <span class="font-medium">Visión Hoy</span>
+                </button>
+                <button onclick="switchTab('tab-dash-week', this)" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
+                    <i class="fa-solid fa-chart-column w-5 text-center text-sky-400"></i> <span class="font-medium">Análisis Semanal</span>
+                </button>
+                <button onclick="switchTab('tab-dash-month', this)" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
+                    <i class="fa-solid fa-calendar-days w-5 text-center text-amber-400"></i> <span class="font-medium">Métricas del Mes</span>
+                </button>
+                <button onclick="switchTab('tab-ai-analyzer', this)" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-gradient-to-r from-purple-600/20 to-pink-600/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <i class="fa-solid fa-brain w-5 text-center text-purple-400 group-hover:animate-pulse relative z-10"></i> 
+                    <span class="font-medium relative z-10">Asesor de Hábitos</span>
+                </button>
+            </nav>
+        </div>
+        <div class="p-4 border-t border-slate-700">
+            <button onclick="switchTab('tab-config', this)" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
+                <i class="fa-solid fa-gear w-5 text-center text-slate-400"></i> <span class="font-medium">Configuración</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 overflow-y-auto bg-dark relative">
+        <!-- HEADER TOP -->
+        <header class="h-16 border-b border-slate-800 bg-dark/80 backdrop-blur-md sticky top-0 z-10 flex items-center justify-between px-8">
+            <h2 id="header-title" class="text-lg font-semibold text-white">Agenda Interactiva</h2>
+            <div class="flex items-center gap-4">
+                <span id="header-date" class="text-sm text-slate-400 font-medium hidden sm:block"></span>
+                <button onclick="syncToSheets()" id="sync-btn" class="bg-primary/20 hover:bg-primary/40 text-primary border border-primary/50 px-3 py-1.5 rounded-md text-sm font-medium transition-colors">
+                    <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Sincronizar
+                </button>
+                <button onclick="clearCalendar()" class="bg-slate-800 hover:bg-danger/20 text-danger border border-slate-700 hover:border-danger/50 px-3 py-1.5 rounded-md text-sm font-medium transition-colors">
+                    <i class="fa-solid fa-trash-can mr-1"></i> Borrar Todo
+                </button>
+            </div>
+        </header>
+
+        <div class="p-8">
+            
+            <!-- VISTA: CALENDARIO -->
+            <div id="tab-calendar" class="tab-content block animate-fade-in">
+                <div class="grid grid-cols-1 xl:grid-cols-4 gap-6 h-[calc(100vh-140px)]">
+                    
+                    <!-- Sidebar Draggables -->
+                    <div class="xl:col-span-1 flex flex-col gap-6">
+                        <div class="bg-panel rounded-xl border border-slate-700 p-5 shadow-lg flex-1 overflow-hidden flex flex-col">
+                            <h3 class="text-white font-semibold mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-primary"></i> Hábitos Pendientes
+                            </h3>
+                            <p class="text-xs text-slate-400 mb-4 pb-4 border-b border-slate-700">
+                                Estos hábitos te tocan hoy según tu configuración. Arrástralos al calendario a la hora que planeas hacerlos.
+                            </p>
+                            
+                            <div id="external-events" class="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
+                                <!-- Generado por JS -->
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-panel to-slate-800 rounded-xl border border-slate-700 p-5 shadow-lg">
+                            <h3 class="text-white font-semibold mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-circle-info text-sky-400"></i> ¿Hubo un imprevisto?
+                            </h3>
+                            <p class="text-xs text-slate-400">
+                                Mueve los bloques de color libremente por el calendario si cambiaste de hora. ¡Haz clic en ellos al terminarlos!
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- FullCalendar -->
+                    <div class="xl:col-span-3 bg-panel rounded-xl border border-slate-700 p-5 shadow-lg">
+                        <div id="calendar" class="h-full"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: DASHBOARD DIARIO -->
+            <div id="tab-dash-day" class="tab-content hidden animate-fade-in">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg relative overflow-hidden group">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-primary/10 rounded-full blur-xl group-hover:bg-primary/20 transition-all"></div>
+                        <h4 class="text-sm text-slate-400 font-medium mb-1">Hábitos Programados Hoy</h4>
+                        <div class="text-4xl font-bold text-white" id="day-scheduled">0</div>
+                    </div>
+                    <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg relative overflow-hidden group">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-success/10 rounded-full blur-xl group-hover:bg-success/20 transition-all"></div>
+                        <h4 class="text-sm text-slate-400 font-medium mb-1">Hábitos Cumplidos Hoy</h4>
+                        <div class="text-4xl font-bold text-success" id="day-completed">0</div>
+                    </div>
+                    <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg relative overflow-hidden group">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-amber-400/10 rounded-full blur-xl group-hover:bg-amber-400/20 transition-all"></div>
+                        <h4 class="text-sm text-slate-400 font-medium mb-1">Productividad del Día</h4>
+                        <div class="text-4xl font-bold text-amber-400" id="day-rate">0%</div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg">
+                        <h3 class="text-white font-semibold mb-4 text-lg">Distribución de tu Día</h3>
+                        <div id="dayRadialChart" class="flex justify-center"></div>
+                    </div>
+                    <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg">
+                        <h3 class="text-white font-semibold mb-4 text-lg">Cronología Hoy</h3>
+                        <p class="text-sm text-slate-400 mb-4">¿A qué horas fuiste más activo?</p>
+                        <div id="dayTimelineChart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: DASHBOARD SEMANAL -->
+            <div id="tab-dash-week" class="tab-content hidden animate-fade-in">
+                <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-white font-semibold text-lg">Rendimiento de la Semana Actual</h3>
+                        <span class="text-success bg-success/10 px-3 py-1 rounded-full text-sm font-medium border border-success/20" id="week-badge">0 Completados</span>
+                    </div>
+                    <div id="weekBarChart" class="w-full h-[400px]"></div>
+                </div>
+            </div>
+
+            <!-- VISTA: DASHBOARD MES -->
+            <div id="tab-dash-month" class="tab-content hidden animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg lg:col-span-2">
+                        <h3 class="text-white font-semibold mb-2 text-lg">Mapa de Dispersión Mensual (Scatter)</h3>
+                        <p class="text-slate-400 text-sm mb-4">Analiza la intensidad de tu éxito a lo largo de los días del mes.</p>
+                        <div id="monthScatterChart" class="w-full h-[350px]"></div>
+                    </div>
+                    <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg lg:col-span-2">
+                        <h3 class="text-white font-semibold mb-4 text-lg">Acumulado por Hábito (Mes actual)</h3>
+                        <div id="monthRadarChart" class="w-full flex justify-center h-[400px]"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: AI ANALYZER (ASESOR) -->
+            <div id="tab-ai-analyzer" class="tab-content hidden animate-fade-in">
+                <div class="bg-gradient-to-r from-purple-900/40 to-indigo-900/40 border border-purple-500/30 rounded-2xl p-8 shadow-2xl relative overflow-hidden">
+                    <div class="absolute -right-20 -top-20 w-64 h-64 bg-primary/20 blur-3xl rounded-full"></div>
+                    
+                    <div class="flex items-center gap-4 mb-8 relative z-10">
+                        <div class="w-14 h-14 bg-panel rounded-full flex items-center justify-center border-2 border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.5)]">
+                            <i class="fa-solid fa-robot text-2xl text-purple-400"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-white">Asesor de Hábitos Inteligente</h2>
+                            <p class="text-purple-300">Análisis basado en tus patrones de comportamiento en el calendario.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10" id="ai-insights-container">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: CONFIGURACIÓN -->
+            <div id="tab-config" class="tab-content hidden animate-fade-in">
+                <div class="bg-panel rounded-xl border border-slate-700 p-6 shadow-lg">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h3 class="text-white font-semibold text-lg">Catálogo de Hábitos</h3>
+                            <p class="text-sm text-slate-400">Agrega los hábitos y los días en que deben estar disponibles en el calendario.</p>
+                        </div>
+                        <button onclick="addNewConfigHabit()" class="bg-primary hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-primary/20 flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Nuevo Hábito
+                        </button>
+                    </div>
+                    
+                    <!-- Contenedor Grid.js -->
+                    <div id="grid-table-container"></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal Nuevo Hábito (Oculto) -->
+    <div id="habitModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity">
+        <div class="bg-panel border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl transform scale-95 transition-transform" id="habitModalContent">
+            <h3 class="text-xl font-bold text-white mb-4">Crear Hábito</h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Nombre del Hábito</label>
+                    <input type="text" id="modal-name" class="w-full bg-dark border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary transition-colors" placeholder="Ej: Correr 5km">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Color Identificador</label>
+                    <div class="flex gap-2" id="modal-colors">
+                        <!-- Colores JS -->
+                    </div>
+                    <input type="hidden" id="modal-color-val" value="#6366f1">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Días Activos (¿Cuándo te toca?)</label>
+                    <div class="flex justify-between gap-1" id="modal-days">
+                        <button class="day-toggle flex-1 py-1.5 rounded bg-dark border border-slate-600 text-slate-400 hover:bg-slate-700 transition-colors" data-day="1">L</button>
+                        <button class="day-toggle flex-1 py-1.5 rounded bg-dark border border-slate-600 text-slate-400 hover:bg-slate-700 transition-colors" data-day="2">M</button>
+                        <button class="day-toggle flex-1 py-1.5 rounded bg-dark border border-slate-600 text-slate-400 hover:bg-slate-700 transition-colors" data-day="3">X</button>
+                        <button class="day-toggle flex-1 py-1.5 rounded bg-dark border border-slate-600 text-slate-400 hover:bg-slate-700 transition-colors" data-day="4">J</button>
+                        <button class="day-toggle flex-1 py-1.5 rounded bg-dark border border-slate-600 text-slate-400 hover:bg-slate-700 transition-colors" data-day="5">V</button>
+                        <button class="day-toggle flex-1 py-1.5 rounded bg-dark border border-slate-600 text-slate-400 hover:bg-slate-700 transition-colors" data-day="6">S</button>
+                        <button class="day-toggle flex-1 py-1.5 rounded bg-dark border border-slate-600 text-slate-400 hover:bg-slate-700 transition-colors" data-day="0">D</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-8">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-slate-300 hover:bg-slate-800 transition-colors">Cancelar</button>
+                <button onclick="saveModalHabit()" class="px-4 py-2 rounded-lg bg-primary hover:bg-indigo-500 text-white font-medium transition-colors shadow-lg shadow-primary/20">Guardar Hábito</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
