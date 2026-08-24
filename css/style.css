@@ -88,6 +88,9 @@
     transition: transform 0.2s;
     font-size: 0.9rem;
     border: 1px solid rgba(255,255,255,0.1);
+    touch-action: none; /* CRUCIAL para móviles: evita scroll y permite arrastre */
+    user-select: none;
+    -webkit-user-select: none;
 }
 .external-event:hover {
     transform: translateY(-2px);
